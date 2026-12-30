@@ -3354,8 +3354,17 @@ end
 
 # Evaluation through GPU-style array storage. JLArrays runs the GPUArrays broadcast machinery
 # on the CPU with scalar indexing disallowed, so every evaluation happens inside the kernel,
-# on the adapted fit; the arithmetic is the same as on `Vector` storage, so results must be
-# identical. `test/gpu/runtests.jl` runs the same evaluators on a CUDA GPU.
+# on the adapted fit. JLArrays 0.5 compiles the kernels with their own elementary functions, so
+# results agree with `Vector` storage to roundoff rather than bit for bit. The bound is relative
+# to max(|value|, 1). `test/gpu/runtests.jl` runs the same evaluators on a CUDA GPU.
+function roundoff_agreement(g, c)
+    T = eltype(c)
+    eltype(g) === T && axes(g) == axes(c) || return false
+    fin = isfinite.(c)
+    isequal(g[.!fin], c[.!fin]) || return false
+    return all(abs.(g[fin] .- c[fin]) .<= 128 * eps(T) .* max.(abs.(c[fin]), 1))
+end
+
 @testset "array storage: Adapt to JLArray" begin
     x = randn(MersenneTwister(17), 400)
     fits = (DensityEstimate(x, 3.0),
@@ -3376,12 +3385,12 @@ end
         tj = JLArray(t)
         for f in (amplitude, logdensity, cdf, gaussianize, (d, s) -> d(s),
                   (d, s) -> gaussianize_logjacobian(d, s).logjac)
-            @test isequal(Array(f.(dj, tj)), f.(d, t))
+            @test roundoff_agreement(Array(f.(dj, tj)), f.(d, t))
         end
         y = T[-Inf, -40, -3, -0.5, 0, 0.7, 3, 40, Inf]
-        @test isequal(Array(ungaussianize.(dj, JLArray(y))), ungaussianize.(d, y))
+        @test roundoff_agreement(Array(ungaussianize.(dj, JLArray(y))), ungaussianize.(d, y))
         p = T[0, 1e-6, 0.1, 0.5, 0.9, 1]
-        @test isequal(Array(quantile.(dj, JLArray(p))), quantile.(d, p))
+        @test roundoff_agreement(Array(quantile.(dj, JLArray(p))), quantile.(d, p))
         # Back to `Vector` storage.
         dv = adapt(Array, dj)
         @test dv isa DensityEstimate{T,typeof(d.κ),Vector{T}}
