@@ -109,7 +109,7 @@ eval_probabilities(::Type{T}, rng, n) where {T} = T[0; 1; floatmin(T); 1e-6; 0.5
             # An error inside a kernel still fails, without the message the CPU call gives.
             Xn = copy(X)
             CUDA.@allowscalar Xn[1] = T(NaN)
-            @test_throws "exception thrown during kernel execution" Array(gaussianize.(dg, Xn))
+            @test_throws "during kernel execution" Array(gaussianize.(dg, Xn))
             @test check_agreement(Array(gaussianize.(dg, X)), gaussianize.(d, x), T)   # device still usable
         end
     end

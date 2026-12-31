@@ -1,12 +1,12 @@
 module PenalizedDensity
 
 using DensityInterface: DensityInterface, HasDensity
+using ErrorFunctions: erfc, erfcinv, erfcx
 using ForwardDiff: Dual, partials, value
 using LinearAlgebra: LinearAlgebra, I, SymTridiagonal, Symmetric, ZeroPivotException, cholesky, dot,
                      issuccess, ldiv!, ldlt, ldlt!, mul!
 using LogExpFunctions: logabssinh, logaddexp, logcosh
 using QuadGK: gauss, quadgk
-using SpecialFunctions: erfc, erfcinv, erfcx
 using Random: Random, AbstractRNG, SamplerTrivial
 using Statistics: Statistics, mean, median, quantile, std, var
 using StatsAPI: StatsAPI, nobs, pvalue
